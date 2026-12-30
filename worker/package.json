@@ -6,7 +6,7 @@
     "build": "esbuild src/worker.js --bundle --format=esm --platform=neutral --target=es2022 --external:cloudflare:sockets --external:node:net --outfile=dist/worker.js"
   },
   "dependencies": {
-    "@qbju/edge-smolnet": "^0.3.0"
+    "@qbju/edge-smolnet": "^0.3.1"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

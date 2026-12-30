@@ -4,12 +4,12 @@
 
 Smolnet metasearch, SearXNG-style. Live: https://smolxng.i2p.workers.dev/
 
-Engines: Kennedy, TLGS, AuraSearch, Truck Guy (Gemini / Spartan), Veronica-2 (Gopher), Spartan Atlas, geminispace.info, Gemplex.
+Engines: Kennedy, TLGS, Gemseek, braigetori, Alvus, AuraSearch, Truck Guy (Gemini / Gopher / Spartan), Veronica-2 and Quarry (Gopher), Spartan Atlas. (geminispace.info and Gemplex were dropped from the Worker: both unreachable as of 2026-12-30.)
 Results are merged by URL and ranked with reciprocal-rank fusion; each engine's results are cached 15 minutes.
 
 - `worker/` — Cloudflare Worker (the deployed version), built on [@qbju/edge-smolnet](https://github.com/qbju/edge-smolnet)
   (userland TLS for self-signed Gemini certs, plain `cloudflare:sockets` for Gopher/Spartan/Nex/Text).
-- Go version (`*.go`) — same engines as a single binary with an HTTP UI and a Gemini frontend (`-gemini [::]:1965`).
+- Go version (`*.go`) — the original engine set as a single binary with an HTTP UI and a Gemini frontend (`-gemini [::]:1965`).
   `contrib/smolxng.service` is an example systemd unit.
 
 API: `GET /search.json?q=…&e=kennedy,tlgs` · OpenSearch: `/opensearch.xml`
