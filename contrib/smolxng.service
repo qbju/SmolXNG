@@ -1,0 +1,12 @@
+[Unit]
+Description=SmolXNG smolnet metasearch
+After=network-online.target
+
+[Service]
+User=smolxng
+WorkingDirectory=/opt/smolxng
+ExecStart=/opt/smolxng/smolxng -http :8130 -gemini [::]:1965 -dir /opt/smolxng
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

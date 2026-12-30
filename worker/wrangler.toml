@@ -1,0 +1,8 @@
+name = "smolxng"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# "1": also serve a Smolnet → HTTP proxy (/<scheme>/<host>/<path>, /?url=…, MCP at /mcp)
+#      and link results to it. Anything else: link results to portal.mozz.us.
+USE_PROXY = "0"
