@@ -1,5 +1,7 @@
 # SmolXNG
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/qbju/SmolXNG/tree/main/worker)
+
 Smolnet metasearch, SearXNG-style. Live: https://smolxng.i2p.workers.dev/
 
 Engines: Kennedy, TLGS, AuraSearch, Truck Guy (Gemini / Spartan), Veronica-2 (Gopher), Spartan Atlas, geminispace.info, Gemplex.
@@ -20,6 +22,9 @@ npm install
 npm run build          # esbuild → dist/worker.js
 npx wrangler deploy    # or upload dist/worker.js as the main module
 ```
+
+The Deploy to Cloudflare button above copies `worker/` into your GitHub account and deploys it with Workers Builds;
+set `USE_PROXY` on the setup page.
 
 ### `USE_PROXY`
 

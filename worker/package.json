@@ -5,6 +5,18 @@
   "scripts": {
     "build": "esbuild src/worker.js --bundle --format=esm --platform=neutral --target=es2022 --external:cloudflare:sockets --external:node:net --outfile=dist/worker.js"
   },
-  "dependencies": { "@qbju/edge-smolnet": "^0.3.0" },
-  "devDependencies": { "esbuild": "^0.25.0" }
+  "dependencies": {
+    "@qbju/edge-smolnet": "^0.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "wrangler": "^4"
+  },
+  "cloudflare": {
+    "bindings": {
+      "USE_PROXY": {
+        "description": "`1` で組み込みのSmolnet→HTTPプロキシ（`/gemini/…`、`/?url=`、MCP `/mcp`）を有効にし、検索結果の「Webで開く」をそこに向けます。`0` なら portal.mozz.us に向けます。"
+      }
+    }
+  }
 }
