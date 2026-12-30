@@ -202,8 +202,8 @@ const MCP_TOOLS = [
   },
   {
     name: "smolnet_search",
-    description: "Search Geminispace with TLGS and return the results page as gemtext.",
-    inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+    description: "Search Gemini, Gopher and Spartan with SmolXNG (Kennedy, TLGS, Gemseek, braigetori, Alvus, AuraSearch, Truck Guy, Veronica-2, Quarry, Spartan Atlas) and return merged, ranked results as gemtext links.",
+    inputSchema: { type: "object", properties: { query: { type: "string" }, engines: { type: "string", description: "Optional comma-separated engine ids, e.g. kennedy,tlgs,quarry (default: all)" }, limit: { type: "number", description: "Max results (default 30)" } }, required: ["query"] },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
 ];
@@ -239,7 +239,23 @@ async function mcpFetch(url, input) {
   return [{ type: "text", text: `${head}MIME: ${mime}\nBinary content, ${res.body.length} bytes (not returned).` }];
 }
 
-async function mcpCall(msg) {
+// SmolXNG's own metasearch, injected by worker.js (avoids a circular import)
+let metaSearch = null;
+export function setSearch(fn) { metaSearch = fn; }
+
+async function mcpSearch(a, ctx) {
+  const q = String(a.query || "").trim();
+  if (!q) throw new Error("query is required");
+  if (!metaSearch) return mcpFetch("gemini://tlgs.one/search", q);
+  const sel = new Set(String(a.engines || "").split(",").map((s) => s.trim()).filter(Boolean));
+  const r = await metaSearch(q, sel, ctx);
+  const n = Math.max(1, Math.min(100, Number(a.limit) || 30));
+  const lines = r.results.slice(0, n).flatMap((x, i) => [`=> ${x.url} ${i + 1}. ${x.title}`, `${x.engines.join(" · ")}${x.snippet ? " — " + x.snippet : ""}`, ""]);
+  const st = r.engines.map((e) => `${e.name}: ${e.err ? "error (" + e.err.slice(0, 60) + ")" : e.count}`).join(", ");
+  return [{ type: "text", text: `# SmolXNG: ${q}\n${r.results.length} results (showing ${Math.min(n, r.results.length)}). Engines: ${st}\n\n${lines.join("\n")}` }];
+}
+
+async function mcpCall(msg, ctx) {
   const { method, params = {} } = msg;
   switch (method) {
     case "initialize":
@@ -247,7 +263,7 @@ async function mcpCall(msg) {
         protocolVersion: params.protocolVersion || "2025-06-18",
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "smolxng", title: "SmolXNG (Smolnet)", version: "0.1.0" },
-        instructions: "Read Gemini, Gopher, Spartan, Nex and Scroll pages. Use smolnet_search to find Gemini capsules, then smol_fetch to read them and follow their links.",
+        instructions: "Read Gemini, Gopher, Spartan, Nex and Scroll pages. Use smolnet_search (SmolXNG metasearch) to find pages, then smol_fetch to read them and follow their links.",
       };
     case "ping":
       return {};
@@ -257,7 +273,7 @@ async function mcpCall(msg) {
       const a = params.arguments || {};
       try {
         if (params.name === "smol_fetch") return { content: await mcpFetch(String(a.url || ""), a.input) };
-        if (params.name === "smolnet_search") return { content: await mcpFetch("gemini://tlgs.one/search", String(a.query || "")) };
+        if (params.name === "smolnet_search") return { content: await mcpSearch(a, ctx) };
         throw Object.assign(new Error(`unknown tool ${params.name}`), { rpc: -32602 });
       } catch (e) {
         if (e.rpc) throw e;
@@ -276,7 +292,7 @@ const CORS = {
   "access-control-expose-headers": "mcp-session-id",
 };
 
-async function handleMcp(req) {
+async function handleMcp(req, ctx) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return new Response("SmolXNG MCP endpoint: POST JSON-RPC here (Streamable HTTP).", { status: 405, headers: { ...CORS, allow: "POST" } });
   let body;
@@ -287,7 +303,7 @@ async function handleMcp(req) {
   const out = [];
   for (const m of batch ? body : [body]) {
     if (m.id === undefined || m.id === null) continue; // notification
-    try { out.push({ jsonrpc: "2.0", id: m.id, result: await mcpCall(m) }); }
+    try { out.push({ jsonrpc: "2.0", id: m.id, result: await mcpCall(m, ctx) }); }
     catch (e) { out.push({ jsonrpc: "2.0", id: m.id, error: { code: e.rpc ?? -32603, message: e.message } }); }
   }
   if (!out.length) return new Response(null, { status: 202, headers: CORS });
@@ -309,7 +325,7 @@ export function proxyPath(u) {
 }
 
 export async function proxyFetch(req, ctx) {
-  if (new URL(req.url).pathname === "/mcp") return handleMcp(req);
+  if (new URL(req.url).pathname === "/mcp") return handleMcp(req, ctx);
   try {
     return await handle(req, ctx);
   } catch (e) {

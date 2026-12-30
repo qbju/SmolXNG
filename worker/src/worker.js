@@ -1,6 +1,6 @@
 // SmolXNG — Smolnet metasearch on Cloudflare Workers, built on @qbju/edge-smolnet.
 import { gemini, spartan, gopher, parseGemtext, parseGopherMenu } from "@qbju/edge-smolnet";
-import { isProxyRequest, proxyFetch, proxyPath } from "./proxy.js";
+import { isProxyRequest, proxyFetch, proxyPath, setSearch } from "./proxy.js";
 
 const TIMEOUT = 12000;
 const O = { timeout: TIMEOUT, connectTimeout: 5000 };
@@ -89,6 +89,7 @@ export const ENGINES = [
 ];
 
 const enc = (q) => encodeURIComponent(q);
+setSearch((q, sel, ctx) => search(q, sel, ctx));
 
 async function runEngine(e, q, ctx) {
   const key = new Request(`https://cache.smolxng/v2/${e.id}?q=${enc(q)}`);
